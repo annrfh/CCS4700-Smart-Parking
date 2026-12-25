@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "author": "CSC4700 Smart Parking",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": -110.5, "left": -5, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "usA", "top": -296.1, "left": -196.1, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "usB", "top": -296.1, "left": 63.1, "attrs": {} },
+    { "type": "wokwi-servo", "id": "servo", "top": 94, "left": 307.2, "attrs": {} },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd",
+      "top": -89.6,
+      "left": 207.2,
+      "attrs": { "pins": "i2c" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led",
+      "top": -128.4,
+      "left": -265,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": -110.4,
+      "left": -163.75,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buz",
+      "top": -36,
+      "left": -238.2,
+      "attrs": { "volume": "0.1" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnIR",
+      "top": 121.4,
+      "left": -240,
+      "attrs": { "color": "blue" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "usA:VCC", "esp:VIN", "red", [] ],
+    [ "usA:GND", "esp:GND.1", "black", [] ],
+    [ "usA:TRIG", "esp:D5", "green", [] ],
+    [ "usA:ECHO", "esp:D18", "blue", [] ],
+    [ "usB:VCC", "esp:VIN", "red", [] ],
+    [ "usB:GND", "esp:GND.1", "black", [] ],
+    [ "usB:TRIG", "esp:D19", "green", [] ],
+    [ "usB:ECHO", "esp:D23", "blue", [] ],
+    [ "servo:V+", "esp:VIN", "red", [] ],
+    [ "servo:GND", "esp:GND.1", "black", [] ],
+    [ "servo:PWM", "esp:D13", "orange", [] ],
+    [ "lcd:VCC", "esp:VIN", "red", [] ],
+    [ "lcd:GND", "esp:GND.1", "black", [] ],
+    [ "lcd:SDA", "esp:D21", "purple", [] ],
+    [ "lcd:SCL", "esp:D22", "yellow", [] ],
+    [ "led:A", "r1:1", "green", [] ],
+    [ "r1:2", "esp:D26", "green", [] ],
+    [ "led:C", "esp:GND.2", "black", [] ],
+    [ "buz:1", "esp:D25", "gold", [] ],
+    [ "buz:2", "esp:GND.2", "black", [] ],
+    [ "btnIR:1.l", "esp:D27", "blue", [] ],
+    [ "btnIR:2.l", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}
