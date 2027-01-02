@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'mqtt_service.dart';
 
 void main() {
   runApp(const SmartParkApp());
@@ -41,10 +41,28 @@ class SmartParkHome extends StatefulWidget {
 class _SmartParkHomeState extends State<SmartParkHome> {
   int selectedIndex = 0;
 
-  final List<bool> parkingSpaces = [
-  false, // P01 - Available
-  false, // P02 - Available
-];
+  final MqttService mqtt = MqttService();
+
+  @override
+  void initState() {
+    super.initState();
+    mqtt.addListener(() {
+      if (mounted) setState(() {});
+    });
+    mqtt.connect();
+  }
+
+  @override
+  void dispose() {
+    mqtt.dispose();
+    super.dispose();
+  }
+
+  // Slot state now comes from the ESP32 through MQTT
+  List<bool> get parkingSpaces => [
+        mqtt.slot1 == 'OCCUPIED',
+        mqtt.slot2 == 'OCCUPIED',
+      ];
 
   final List<String> activities = [
     'P01 - Space available',
@@ -59,7 +77,7 @@ class _SmartParkHomeState extends State<SmartParkHome> {
   int get occupiedSpaces =>
       parkingSpaces.where((space) => space).length;
 
-  int get availableSpaces => totalSpaces - occupiedSpaces;
+  int get availableSpaces => mqtt.available ?? (totalSpaces - occupiedSpaces);
 
   double get occupancyRate =>
       totalSpaces == 0 ? 0 : occupiedSpaces / totalSpaces * 100;
@@ -81,22 +99,6 @@ class _SmartParkHomeState extends State<SmartParkHome> {
   void changePage(int index) {
     setState(() {
       selectedIndex = index;
-    });
-  }
-
-  void toggleSpace(int index) {
-    setState(() {
-      parkingSpaces[index] = !parkingSpaces[index];
-
-      activities.insert(
-        0,
-        'P${(index + 1).toString().padLeft(2, '0')} - '
-        '${parkingSpaces[index] ? 'Vehicle detected' : 'Space available'}',
-      );
-
-      if (activities.length > 10) {
-        activities.removeLast();
-      }
     });
   }
 
@@ -137,15 +139,6 @@ class _SmartParkHomeState extends State<SmartParkHome> {
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              toggleSpace(index);
-            },
-            child: Text(
-              occupied ? 'Set Available' : 'Set Occupied',
-            ),
           ),
         ],
       ),
@@ -322,16 +315,18 @@ class _SmartParkHomeState extends State<SmartParkHome> {
                               ),
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.circle,
                             size: 10,
-                            color: green,
+                            color: mqtt.connected ? green : red,
                           ),
                           const SizedBox(width: 8),
-                          const Text(
-                            'System Online',
+                          Text(
+                            mqtt.connected
+                                ? 'Connected to broker'
+                                : mqtt.statusMessage,
                             style: TextStyle(
-                              color: green,
+                              color: mqtt.connected ? green : red,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -428,6 +423,10 @@ class _SmartParkHomeState extends State<SmartParkHome> {
 
         const SizedBox(height: 25),
 
+        gateCard(),
+
+        const SizedBox(height: 25),
+
         sectionTitle('Parking Space Overview'),
 
         const SizedBox(height: 15),
@@ -442,6 +441,48 @@ class _SmartParkHomeState extends State<SmartParkHome> {
 
         activityList(),
       ],
+    );
+  }
+
+  // ENTRANCE BARRIER CARD
+  Widget gateCard() {
+    final gate = mqtt.gate;
+    final known = gate == 'OPEN' || gate == 'CLOSED';
+    final isOpen = gate == 'OPEN';
+    final color = !known ? muted : (isOpen ? green : red);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: cardDecoration(),
+      child: Row(
+        children: [
+          Icon(
+            isOpen ? Icons.lock_open_rounded : Icons.lock_rounded,
+            color: color,
+            size: 30,
+          ),
+          const SizedBox(width: 15),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Entrance Barrier',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                known ? gate : 'Waiting for data',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -509,8 +550,6 @@ class _SmartParkHomeState extends State<SmartParkHome> {
       ),
     );
   }
-
-
 
   // ANALYTICS PAGE
   Widget analyticsPage() {
